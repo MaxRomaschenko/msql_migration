@@ -106,8 +106,9 @@ export class SqlParserService {
         
         if (upper.startsWith('CREATE TABLE')) {
             createTables.push(statement);
-        } else if (upper.startsWith('INSERT INTO')) {
+        } else if (/^INSERT\s+INTO\b/i.test(upper)) {
             // Extract table name (поддерживаем обратные кавычки, двойные кавычки и без кавычек)
+            // Также поддерживаем множественные пробелы между INSERT и INTO
             const match = statement.match(/INSERT\s+INTO\s+[`"']?(\w+)[`"']?/i);
             if (match) {
                 const tableName = match[1];

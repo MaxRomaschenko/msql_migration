@@ -43,30 +43,66 @@ export class MigrationProcessor extends WorkerHost {
             await job.updateProgress(15);
             await this.notifyProgress(jobIdStr, 15, `Найдено ${parsed.createTables.length} таблиц для создания`);
 
-            // Create tables
+            // Create tables with retry logic for FK dependencies
             let tableIndex = 0;
-            for (const createTable of parsed.createTables) {
-                try {
-                    console.log(`[MigrationProcessor] Creating table ${tableIndex + 1}/${parsed.createTables.length}`);
-                    await this.postgres.createTable(createTable);
-                    tableIndex++;
-                    const progress = 15 + Math.floor((tableIndex / parsed.createTables.length) * 20);
-                    await job.updateProgress(progress);
-                    await this.notifyProgress(
-                        jobIdStr,
-                        progress,
-                        `Создана таблица ${tableIndex}/${parsed.createTables.length}`,
-                    );
-                    console.log(`[MigrationProcessor] Table ${tableIndex} created successfully`);
-                } catch (error) {
-                    console.error(`[MigrationProcessor] Error creating table:`, error);
-                    job.log(`Error creating table: ${error.message}`);
-                    // Continue with other tables
+            let pendingTables = [...parsed.createTables];
+            let retryTables: string[] = [];
+            let maxRetries = 3;
+            let retryCount = 0;
+
+            while (pendingTables.length > 0 && retryCount < maxRetries) {
+                retryTables = [];
+                
+                for (const createTable of pendingTables) {
+                    try {
+                        console.log(`[MigrationProcessor] Creating table ${tableIndex + 1}/${parsed.createTables.length} (attempt ${retryCount + 1})`);
+                        await this.postgres.createTable(createTable);
+                        tableIndex++;
+                        const progress = 15 + Math.floor((tableIndex / parsed.createTables.length) * 20);
+                        await job.updateProgress(progress);
+                        await this.notifyProgress(
+                            jobIdStr,
+                            progress,
+                            `Создана таблица ${tableIndex}/${parsed.createTables.length}`,
+                        );
+                        console.log(`[MigrationProcessor] Table ${tableIndex} created successfully`);
+                    } catch (error) {
+                        console.error(`[MigrationProcessor] Error creating table:`, error);
+                        job.log(`Error creating table: ${error.message}`);
+                        // If FK constraint error, retry later
+                        if (error.message && (
+                            error.message.includes('does not exist') ||
+                            error.message.includes('foreign key') ||
+                            error.message.includes('FOREIGN KEY')
+                        )) {
+                            console.log(`[MigrationProcessor] Will retry table due to FK dependency`);
+                            retryTables.push(createTable);
+                        }
+                    }
                 }
+                
+                pendingTables = retryTables;
+                retryCount++;
+                
+                if (pendingTables.length > 0) {
+                    console.log(`[MigrationProcessor] ${pendingTables.length} tables pending for retry (attempt ${retryCount + 1})`);
+                }
+            }
+
+            if (pendingTables.length > 0) {
+                job.log(`Warning: ${pendingTables.length} tables could not be created after ${maxRetries} retries`);
             }
 
             await job.updateProgress(35);
             await this.notifyProgress(jobIdStr, 35, 'Начало вставки данных');
+
+            // Отключаем FK проверки на время вставки данных
+            try {
+                await this.postgres.executeQuery('SET session_replication_role = replica;');
+                console.log('[MigrationProcessor] FK checks disabled');
+            } catch (e) {
+                console.log('[MigrationProcessor] Could not disable FK checks, continuing anyway');
+            }
 
             // Process inserts with COPY for better performance
             let processedTables = 0;
@@ -89,7 +125,7 @@ export class MigrationProcessor extends WorkerHost {
                     const { columns, values: firstValues } = await this.postgres.extractInsertData(firstInsert);
 
                     // Collect all values
-                    const allValues: string[][] = [...firstValues];
+                    const allValues: (string | null)[][] = [...firstValues];
 
                     // Process remaining inserts in batches
                     const batchSize = 1000;
@@ -157,6 +193,14 @@ export class MigrationProcessor extends WorkerHost {
                         job.log(`Fallback also failed for ${tableName}: ${fallbackError.message}`);
                     }
                 }
+            }
+
+            // Включаем FK проверки обратно
+            try {
+                await this.postgres.executeQuery('SET session_replication_role = DEFAULT;');
+                console.log('[MigrationProcessor] FK checks re-enabled');
+            } catch (e) {
+                console.log('[MigrationProcessor] Could not re-enable FK checks');
             }
 
             await job.updateProgress(100);

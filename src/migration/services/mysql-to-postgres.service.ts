@@ -53,23 +53,26 @@ export class MysqlToPostgresService {
      * Конвертирует типы данных MySQL в PostgreSQL
      */
     private convertDataTypes(query: string): string {
-        // int(11), int(10), int -> INTEGER
-        query = query.replace(/\bint\(?\d*\)?\b/gi, 'INTEGER');
+        // tinyint(N) или tinyint -> SMALLINT
+        query = query.replace(/\btinyint\s*\(\s*\d+\s*\)/gi, 'SMALLINT');
+        query = query.replace(/\btinyint\b/gi, 'SMALLINT');
 
-        // tinyint -> SMALLINT
-        query = query.replace(/\btinyint\(?\d*\)?\b/gi, 'SMALLINT');
+        // smallint(N) или smallint -> SMALLINT
+        query = query.replace(/\bsmallint\s*\(\s*\d+\s*\)/gi, 'SMALLINT');
+        query = query.replace(/\bsmallint\b/gi, 'SMALLINT');
 
-        // smallint -> SMALLINT
-        query = query.replace(/\bsmallint\(?\d*\)?\b/gi, 'SMALLINT');
+        // mediumint(N) или mediumint -> INTEGER
+        query = query.replace(/\bmediumint\s*\(\s*\d+\s*\)/gi, 'INTEGER');
+        query = query.replace(/\bmediumint\b/gi, 'INTEGER');
 
-        // mediumint -> INTEGER
-        query = query.replace(/\bmediumint\(?\d*\)?\b/gi, 'INTEGER');
+        // bigint(N) или bigint -> BIGINT
+        query = query.replace(/\bbigint\s*\(\s*\d+\s*\)/gi, 'BIGINT');
+        query = query.replace(/\bbigint\b/gi, 'BIGINT');
 
-        // bigint -> BIGINT
-        query = query.replace(/\bbigint\(?\d*\)?\b/gi, 'BIGINT');
+        // int(N) или int -> INTEGER (после других типов чтобы не захватить tinyint и т.д.)
+        query = query.replace(/\bint\s*\(\s*\d+\s*\)/gi, 'INTEGER');
+        query = query.replace(/\bint\b/gi, 'INTEGER');
 
-        // varchar остается varchar
-        // text остается text
         // longtext -> TEXT
         query = query.replace(/\blongtext\b/gi, 'TEXT');
 
@@ -108,6 +111,12 @@ export class MysqlToPostgresService {
 
         // set -> VARCHAR
         query = query.replace(/\bset\s*\([^)]+\)/gi, 'VARCHAR(255)');
+
+        // mediumblob -> BYTEA
+        query = query.replace(/\bmediumblob\b/gi, 'BYTEA');
+
+        // tinyblob -> BYTEA  
+        query = query.replace(/\btinyblob\b/gi, 'BYTEA');
 
         return query;
     }

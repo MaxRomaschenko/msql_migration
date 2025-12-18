@@ -1,7 +1,6 @@
 import { Injectable, OnModuleInit, OnModuleDestroy, Inject } from '@nestjs/common';
-import { Pool, Client } from 'pg';
+import { Pool } from 'pg';
 import * as copy from 'pg-copy-streams';
-import { Readable } from 'stream';
 import { MysqlToPostgresService } from './mysql-to-postgres.service';
 
 @Injectable()
@@ -40,17 +39,10 @@ export class PostgresService implements OnModuleInit, OnModuleDestroy {
     }
 
     async createTable(createTableQuery: string): Promise<void> {
-        // Проверяем, является ли это MySQL синтаксисом
-        const isMysql = createTableQuery.includes('`') || 
-                       createTableQuery.includes('ENGINE=') ||
-                       createTableQuery.match(/\bint\(\d+\)/i);
-        
-        let query = createTableQuery;
-        if (isMysql) {
-            console.log(`[PostgresService] Original MySQL query:\n${createTableQuery.substring(0, 200)}...`);
-            query = this.mysqlConverter.convertCreateTable(createTableQuery);
-            console.log(`[PostgresService] Converted PostgreSQL query:\n${query.substring(0, 200)}...`);
-        }
+        // Всегда конвертируем - это инструмент для миграции MySQL → PostgreSQL
+        console.log(`[PostgresService] Original query:\n${createTableQuery.substring(0, 500)}...`);
+        const query = this.mysqlConverter.convertCreateTable(createTableQuery);
+        console.log(`[PostgresService] Converted PostgreSQL query:\n${query.substring(0, 500)}...`);
         
         // Extract table name for logging
         const tableMatch = query.match(/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?["']?(\w+)["']?/i);
@@ -65,7 +57,7 @@ export class PostgresService implements OnModuleInit, OnModuleDestroy {
     async bulkInsertWithCopy(
         tableName: string,
         columns: string[],
-        dataRows: string[][],
+        dataRows: (string | null)[][],
     ): Promise<void> {
         if (dataRows.length === 0) return;
 
@@ -83,20 +75,22 @@ export class PostgresService implements OnModuleInit, OnModuleDestroy {
                     .join('\n');
 
                 const copyQuery = `COPY ${tableName} (${columns.join(', ')}) FROM STDIN WITH (FORMAT text)`;
+                console.log(`[PostgresService] COPY query: ${copyQuery}`);
                 const stream = client.query(copy.from(copyQuery));
 
-                const dataStream = Readable.from([copyData]);
-                dataStream.pipe(stream);
-
                 await new Promise<void>((resolve, reject) => {
-                    stream.on('end', () => {
-                        console.log(`[PostgresService] COPY stream ended for ${tableName}`);
+                    stream.on('finish', () => {
+                        console.log(`[PostgresService] COPY stream finished for ${tableName}`);
                         resolve();
                     });
                     stream.on('error', (err) => {
                         console.error(`[PostgresService] COPY stream error for ${tableName}:`, err);
                         reject(err);
                     });
+                    
+                    // Write data and end the stream
+                    stream.write(copyData);
+                    stream.end();
                 });
 
                 // Commit transaction
@@ -155,9 +149,14 @@ export class PostgresService implements OnModuleInit, OnModuleDestroy {
         }
     }
 
-    private escapeCopyValue(value: string): string {
+    private escapeCopyValue(value: string | null): string {
+        // NULL values - теперь parseValue возвращает null для NULL
         if (value === null || value === undefined) {
             return '\\N';
+        }
+        // Пустая строка - это валидное значение, не NULL
+        if (value === '') {
+            return '';
         }
         // Escape special characters for COPY format
         return value
@@ -170,7 +169,7 @@ export class PostgresService implements OnModuleInit, OnModuleDestroy {
     async extractInsertData(insertStatement: string): Promise<{
         tableName: string;
         columns: string[];
-        values: string[][];
+        values: (string | null)[][];
     }> {
         // Parse INSERT INTO table (col1, col2) VALUES (val1, val2), (val3, val4)
         const tableMatch = insertStatement.match(/INSERT\s+INTO\s+["']?(\w+)["']?\s*\(/i);
@@ -188,15 +187,19 @@ export class PostgresService implements OnModuleInit, OnModuleDestroy {
             .split(',')
             .map((col) => col.trim().replace(/["']/g, ''));
 
-        // Extract VALUES
-        const valuesMatch = insertStatement.match(/VALUES\s+(.+)$/i);
+        // Extract VALUES (учитываем многострочные INSERT)
+        const valuesMatch = insertStatement.match(/VALUES\s+(.+)/is);
         if (!valuesMatch) {
             throw new Error(`Cannot parse values from: ${insertStatement.substring(0, 100)}`);
         }
 
-        const valuesString = valuesMatch[1];
-        const values: string[][] = [];
-        let currentRow: string[] = [];
+        // Убираем завершающую точку с запятой
+        let valuesString = valuesMatch[1].trim();
+        if (valuesString.endsWith(';')) {
+            valuesString = valuesString.slice(0, -1);
+        }
+        const values: (string | null)[][] = [];
+        let currentRow: (string | null)[] = [];
         let currentValue = '';
         let depth = 0;
         let inString = false;
@@ -248,10 +251,10 @@ export class PostgresService implements OnModuleInit, OnModuleDestroy {
         return { tableName, columns, values };
     }
 
-    private parseValue(value: string): string {
+    private parseValue(value: string): string | null {
         value = value.trim();
         if (value === 'NULL' || value === 'null') {
-            return '';
+            return null;  // Реальный NULL, не пустая строка
         }
         // Remove quotes
         if ((value.startsWith("'") && value.endsWith("'")) ||

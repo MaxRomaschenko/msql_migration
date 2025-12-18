@@ -48,9 +48,4 @@ export class MigrationController {
         }
         return this.service.enqueueMigration(file.path);
     }
-
-    // @Get('status/:jobId')
-    // getStatus(@Param('jobId') jobId: string) {
-    //     return this.service.getStatus(jobId);
-    // }
 }

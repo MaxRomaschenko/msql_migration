@@ -10,22 +10,6 @@ export class MigrationService {
         private readonly queue: Queue,
     ) {}
 
-    // async getStatus(jobId: string) {
-    //     const job = await this.queue.getJob(jobId);
-    //
-    //     if (!job) {
-    //         throw new NotFoundException('Job not found');
-    //     }
-    //
-    //     return {
-    //         id: job.id,
-    //         state: await job.getState(),
-    //         progress: job.progress,
-    //         failedReason: job.failedReason,
-    //         returnvalue: job.returnvalue,
-    //     };
-    // }
-
     async enqueueMigration(filePath: string) {
         const job = await this.queue.add(
             MIGRATION_JOB,
