@@ -9,7 +9,7 @@
     "build": "nest build",
     "start": "node dist/main.js",
     "start:dev": "nest start --watch",
-    "start:api": "nest start --watch --entryFile main.api",
+    "start:api": "nest start --watch --entryFile main",
     "start:worker": "nest start --watch --entryFile main.worker",
     "start:worker:dev": "nest start --watch --entryFile main.worker",
     "lint": "eslint \"{src,test}/**/*.ts\"",

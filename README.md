@@ -9,7 +9,9 @@
 docker-compose up -d --build
 
 # Запуск фронтенда
-cd frontend && npm install && npm run dev
+cd frontend 
+npm install 
+npm run dev
 ```
 
 **Готово!** Открой http://localhost:3000
@@ -23,20 +25,23 @@ cd frontend && npm install && npm run dev
 | PostgreSQL | localhost:5433         |
 | Redis      | localhost:6379         |
 
-## 🛠 Локальная разработка (без Docker)
+## 🛠 Локальная разработка
 
-**Требования:** Node.js 18+, PostgreSQL, Redis
+**Требования:** Node.js 18+, Docker (для баз данных)
 
 ```bash
-# 1. Backend
-npm install
-npm run start:api      # API сервер
-npm run start:worker   # Worker (в другом терминале)
+# 1. Запусти только базы данных
+docker-compose up -d redis postgres
 
-# 2. Frontend
+# 2. Backend (в корне проекта)
+npm install
+npm run start:api      # Терминал 1 - API сервер
+npm run start:worker   # Терминал 2 - Worker
+
+# 3. Frontend (в папке frontend)
 cd frontend
 npm install
-npm run dev
+npm run dev            # Терминал 3 - Frontend
 ```
 
 ## 📝 Переменные окружения
@@ -51,6 +56,9 @@ POSTGRES_USER=postgres
 POSTGRES_PASSWORD=postgres
 POSTGRES_DB=migration_db
 ```
+## ✨ Тестовые данные
+
+1. Тестовые файлы находятся в папке test_msql_data
 
 ## ✨ Как использовать
 
