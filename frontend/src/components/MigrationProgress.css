@@ -1,0 +1,154 @@
+.progress-container {
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+}
+
+.progress-header {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  justify-content: center;
+}
+
+.status-icon {
+  font-size: 3rem;
+}
+
+.progress-header h2 {
+  font-size: 1.8rem;
+  color: #333;
+  font-weight: 600;
+}
+
+.progress-bar-container {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.progress-bar {
+  width: 100%;
+  height: 30px;
+  background: #e0e0e0;
+  border-radius: 15px;
+  overflow: hidden;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+  transition: width 0.3s ease;
+  border-radius: 15px;
+  box-shadow: 0 2px 10px rgba(102, 126, 234, 0.5);
+}
+
+.progress-text {
+  text-align: center;
+  font-size: 1rem;
+  color: #666;
+  font-weight: 500;
+}
+
+.result-container {
+  margin-top: 20px;
+}
+
+.result-card {
+  background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+  border-radius: 15px;
+  padding: 30px;
+  border: 2px solid #4caf50;
+}
+
+.result-card h3 {
+  color: #2e7d32;
+  margin-bottom: 20px;
+  font-size: 1.5rem;
+}
+
+.result-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.stat-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px;
+  background: white;
+  border-radius: 10px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+}
+
+.stat-label {
+  font-size: 1rem;
+  color: #666;
+  font-weight: 500;
+}
+
+.stat-value {
+  font-size: 1.3rem;
+  color: #2e7d32;
+  font-weight: 700;
+}
+
+.error-container {
+  margin-top: 20px;
+}
+
+.error-card {
+  background: #ffebee;
+  border: 2px solid #f44336;
+  border-radius: 15px;
+  padding: 30px;
+  text-align: center;
+}
+
+.error-icon {
+  font-size: 3rem;
+  display: block;
+  margin-bottom: 15px;
+}
+
+.error-text {
+  color: #c62828;
+  font-size: 1.1rem;
+  font-weight: 500;
+}
+
+.progress-message {
+  text-align: center;
+  padding: 20px;
+  background: #f5f5f5;
+  border-radius: 10px;
+  color: #666;
+  font-size: 1rem;
+}
+
+.reset-button {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border: none;
+  padding: 15px 40px;
+  font-size: 1.1rem;
+  font-weight: 600;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+  align-self: center;
+  margin-top: 20px;
+}
+
+.reset-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+}
+
+.reset-button:active {
+  transform: translateY(0);
+}
