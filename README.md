@@ -1,7 +1,7 @@
 # MySQL to PostgreSQL Migration Tool
 
 Сервис для миграции SQL файлов в PostgreSQL с real-time прогрессом.
-
+ 
 ## 🚀 Быстрый запуск (Docker)
 
 ```bash
